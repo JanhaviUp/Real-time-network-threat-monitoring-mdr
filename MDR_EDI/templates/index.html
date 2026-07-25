@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini SIEM + MDR Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard">
+        <header class="hero">
+            <div class="hero-main">
+                <div class="hero-chip-row">
+                    <p class="eyebrow">Cyber Defense Monitor</p>
+                    <span class="hero-chip">Live SOC View</span>
+                </div>
+                <h1>Mini SIEM + MDR Dashboard</h1>
+                <p class="hero-copy">
+                    Live network connections, alert history, and vulnerable node exposure are monitored from this machine
+                    with safe MDR-style response simulation.
+                </p>
+                <div class="hero-highlights">
+                    <span class="hero-highlight">Live network visibility</span>
+                    <span class="hero-highlight">Vulnerable node detection</span>
+                    <span class="hero-highlight">Response simulation</span>
+                </div>
+            </div>
+            <div class="status-card">
+                <div class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-label">Monitoring Active</span>
+                </div>
+                <span id="source-file">Waiting for alert source...</span>
+            </div>
+        </header>
+
+        <section class="panel source-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Input</p>
+                    <h2>Live Activity Source</h2>
+                    <p>File activity from this folder is still included in the alert stream:</p>
+                </div>
+            </div>
+            <div class="source-strip">
+                <span class="source-label">Watched Directory</span>
+                <code class="source-path">{{ watched_dir }}</code>
+            </div>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span>Total Alerts</span>
+                <strong id="total-alerts">0</strong>
+                <small>All parsed events in the current stream</small>
+            </div>
+            <div class="summary-card danger">
+                <span>Total Threats</span>
+                <strong id="threat-count">0</strong>
+                <small>Alerts marked as threat activity</small>
+            </div>
+            <div class="summary-card danger">
+                <span>High</span>
+                <strong id="high-count">0</strong>
+                <small>Highest urgency alert volume</small>
+            </div>
+            <div class="summary-card warning">
+                <span>Medium</span>
+                <strong id="medium-count">0</strong>
+                <small>Suspicious activity under review</small>
+            </div>
+            <div class="summary-card safe">
+                <span>Low</span>
+                <strong id="low-count">0</strong>
+                <small>Baseline low-severity monitoring</small>
+            </div>
+            <div class="summary-card accent summary-wide">
+                <span>Top Attacker IP</span>
+                <strong id="top-attacker">N/A</strong>
+                <small>Most frequent attack source observed</small>
+            </div>
+        </section>
+
+        <section class="panel realtime-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Real Time</p>
+                    <h2>Network Risk Logs</h2>
+                    <p id="process-message-text">Loading live network activity...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="process-count">0</span>
+                    <small>live connections</small>
+                </div>
+            </div>
+
+            <div class="risk-strip">
+                <div><span id="process-high-count">0</span><small>high risk >= 70</small></div>
+                <div><span id="process-medium-count">0</span><small>medium risk 40-69</small></div>
+                <div><span id="process-low-count">0</span><small>low risk &lt; 40</small></div>
+            </div>
+
+            <div class="table-wrapper process-table-wrapper">
+                <table class="compact-table">
+                    <thead>
+                        <tr>
+                            <th>Local IP</th>
+                            <th>Remote IP</th>
+                            <th>Remote Port</th>
+                            <th>Process</th>
+                            <th>PID</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Action</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="process-table-body">
+                        <tr>
+                            <td colspan="9" class="empty-state">No live network logs to display yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel process-analysis-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Attention</p>
+                    <h2>Grouped Network Analysis</h2>
+                    <p id="process-group-message-text">Grouping similar real-time network logs...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="process-group-count">0</span>
+                    <small>groups</small>
+                </div>
+            </div>
+
+            <div class="process-analysis-layout">
+                <div class="group-list" id="process-group-list">
+                    <div class="empty-state">No repeated network groups need attention yet.</div>
+                </div>
+                <div class="chart-shell">
+                    <h3>Grouping Risk View</h3>
+                    <canvas id="process-group-canvas" width="520" height="320" aria-label="Process grouping graph"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Network</p>
+                    <h2>Live Network Connections</h2>
+                    <p id="network-message-text">Loading live system network connections...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="network-count">0</span>
+                    <small>active connections</small>
+                </div>
+            </div>
+
+            <div class="table-wrapper network-table-wrapper">
+                <table class="compact-table">
+                    <thead>
+                        <tr>
+                            <th>Local IP</th>
+                            <th>Local Port</th>
+                            <th>Remote IP</th>
+                            <th>Remote Port</th>
+                            <th>Process</th>
+                            <th>PID</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Threat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="network-table-body">
+                        <tr>
+                            <td colspan="9" class="empty-state">No live network connections to display yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Exposure</p>
+                    <h2>Vulnerable Nodes</h2>
+                    <p id="vulnerability-message-text">Loading live vulnerability analysis...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="vulnerability-count">0</span>
+                    <small>findings</small>
+                </div>
+            </div>
+
+            <div class="table-wrapper vulnerability-table-wrapper">
+                <table class="compact-table">
+                    <thead>
+                        <tr>
+                            <th>Node</th>
+                            <th>Type</th>
+                            <th>Process</th>
+                            <th>Local</th>
+                            <th>Remote</th>
+                            <th>Risk</th>
+                            <th>Severity</th>
+                            <th>Action</th>
+                            <th>Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vulnerability-table-body">
+                        <tr>
+                            <td colspan="9" class="empty-state">No vulnerable node findings yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel attack-visualization-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Correlation</p>
+                    <h2>Attack Visualization</h2>
+                    <p id="attack-graph-message">Loading correlated attack graph...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="attack-cluster-count">0</span>
+                    <small>clusters</small>
+                </div>
+            </div>
+
+            <div class="attack-layout">
+                <div class="graph-shell">
+                    <canvas id="attack-graph-canvas" width="900" height="420" aria-label="Attack graph"></canvas>
+                </div>
+                <div class="cluster-list" id="attack-cluster-list">
+                    <div class="empty-state">No attack clusters available yet.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel isolation-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Response</p>
+                    <h2>Node Isolation Analysis</h2>
+                    <p id="isolation-message-text">Loading node isolation decisions...</p>
+                </div>
+                <div class="live-counter">
+                    <span id="isolation-count">0</span>
+                    <small>decisions</small>
+                </div>
+            </div>
+
+            <div class="isolation-list" id="isolation-analysis-list">
+                <div class="empty-state">No isolated nodes detected yet.</div>
+            </div>
+        </section>
+
+        <section class="panel analytics-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Analytics</p>
+                    <h2>Attack Frequency & Severity</h2>
+                    <p>Correlated view of attack volume over time and severity distribution.</p>
+                </div>
+            </div>
+            <div class="analytics-grid">
+                <div class="chart-shell">
+                    <h3>Attack Frequency</h3>
+                    <canvas id="attack-frequency-canvas" width="560" height="260" aria-label="Attack frequency chart"></canvas>
+                </div>
+                <div class="chart-shell">
+                    <h3>Severity Distribution</h3>
+                    <canvas id="severity-distribution-canvas" width="360" height="260" aria-label="Severity distribution chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Monitoring</p>
+                    <h2>Alert Stream</h2>
+                    <p id="message-text">Automatic background monitoring is starting...</p>
+                </div>
+                <div class="filters">
+                    <button class="filter-button active" data-filter="all">All</button>
+                    <button class="filter-button" data-filter="high">High</button>
+                    <button class="filter-button" data-filter="medium">Medium</button>
+                    <button class="filter-button" data-filter="low">Low</button>
+                    <button class="filter-button" data-filter="network">Network</button>
+                </div>
+            </div>
+
+            <div class="table-wrapper alert-table-wrapper">
+                <table class="compact-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Source IP</th>
+                            <th>Destination IP</th>
+                            <th>Port</th>
+                            <th>Process</th>
+                            <th>Affected Host</th>
+                            <th>Severity</th>
+                            <th>Risk Score</th>
+                            <th>Threat Status</th>
+                            <th>Action Taken</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alerts-table-body">
+                        <tr>
+                            <td colspan="11" class="empty-state">No alerts to display yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
